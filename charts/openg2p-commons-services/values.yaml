@@ -987,7 +987,6 @@ openg2p-iam-service:
     agentPortalDefaultRedirectUri: 'https://{{ tpl .Values.global.agentPortalHostname $ }}'
     keycloakApplicationUrl: '{{ tpl .Values.global.keycloakBaseUrl $ }}'
     registryApplicationUrl: 'https://registry.{{ tpl .Values.global.baseDomain $ }}'
-    minioApplicationUrl: 'https://minio.{{ tpl .Values.global.baseDomain $ }}'
     supersetApplicationUrl: 'https://{{ tpl .Values.global.supersetHostname $ }}'
     authCookieDomain: '.{{ tpl .Values.global.baseDomain $ }}'
     iamStaffUiApplicationUrl: 'https://iam-staff-ui.{{ tpl .Values.global.baseDomain $ }}'
@@ -1232,6 +1231,10 @@ partner-management:
 # partner's access policy, also read from PM (commons-services-pm-partner-api).
 # Partners and their policies are managed (and approved) in PM, not in CM.
 openg2p-consent-manager:
+  # The console's tile in the Staff Portal: its IAM registration Job runs as a
+  # regular resource here (Rancher skips hooks), like Partner Management's.
+  iamRegister:
+    runAsHook: false
   enabled: true
   global:
     # Plain DB name/user/secret (no release-name prefix), like partner-management.
