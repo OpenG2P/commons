@@ -93,6 +93,22 @@ questions:
   label: Install Master Data?
   group: Master Data
 
+- variable: masterData.masterDataAPI.catalogue.approvalMode
+  description: >-
+    How catalogue changes (datasets, geography) are approved before they are
+    published. awe (the default): in the Approval Workflow Engine, by users with
+    the MASTER_DATA_APPROVER role, never the draft's author; needs Install AWE?
+    on. permission: inside Master Data, by a user with the publish permission,
+    never the draft's author; use it when AWE is not installed.
+  type: enum
+  options:
+    - awe
+    - permission
+  default: awe
+  label: Catalogue Approvals
+  group: Master Data
+  show_if: masterData.enabled=true
+
 - variable: masterData.masterDataAPI.catalogue.public.enabled
   description: >-
     Serve the public catalogue: the anonymous, read-only /public/ API with the

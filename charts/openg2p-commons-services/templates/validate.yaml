@@ -1,0 +1,10 @@
+{{- /*
+Settings that cannot work together: stop the install with a clear message
+instead of leaving a service that fails later. Renders nothing otherwise.
+*/ -}}
+{{- $md := .Values.masterData | default dict -}}
+{{- $mdCat := ((($md.masterDataAPI | default dict).catalogue) | default dict) -}}
+{{- $awe := index .Values "openg2p-awe" | default dict -}}
+{{- if and $md.enabled (eq ($mdCat.approvalMode | default "") "awe") (not $awe.enabled) -}}
+{{- fail "Master Data's Catalogue Approvals is \"awe\" but Install AWE? is off: turn AWE on, or set Catalogue Approvals to \"permission\" (masterData.masterDataAPI.catalogue.approvalMode)." -}}
+{{- end -}}

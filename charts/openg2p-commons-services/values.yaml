@@ -205,6 +205,18 @@ masterData:
         cpu: 50m
         memory: 512Mi
     catalogue:
+      # Catalogue changes are approved in AWE (the shared AWE installed here):
+      # a submitted draft opens an approval request, AWE's policy picks the
+      # approvers (Keycloak client role MASTER_DATA_APPROVER on the master-data
+      # client; nobody approves their own draft) and calls Master Data back to
+      # publish. The two policies are seeded into AWE by the geo-seed Job and can
+      # be edited in AWE's admin portal. "permission" instead approves inside
+      # Master Data (publish permission, maker != checker): required when
+      # "Install AWE?" is off (templates/validate.yaml stops the install otherwise).
+      approvalMode: awe
+      awe:
+        # In-cluster AWE service. Single tpl pass in the subchart: one level of {{ }}.
+        baseUrl: 'http://{{ .Release.Name }}-awe'
       # Boundary GeoJSON store -- Garage, not the retired MinIO. The subchart
       # default is http://commons-minio:9000. Must be a LITERAL: the subchart
       # renders it through a single tpl pass, so a nested {{ }} would leak.
