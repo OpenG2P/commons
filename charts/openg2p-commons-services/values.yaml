@@ -128,8 +128,9 @@ masterData:
     nameOverride: md-kc-init
   enabled: true
   global:
-    masterDataHostname: 'master-data.{{ tpl .Values.global.baseDomain $ }}'
-    masterDataUiHostname: 'master-data-ui.{{ tpl .Values.global.baseDomain $ }}'
+    # The console is master-data; each API is master-data-<api>-api.
+    masterDataHostname: 'master-data-staff-api.{{ tpl .Values.global.baseDomain $ }}'
+    masterDataUiHostname: 'master-data.{{ tpl .Values.global.baseDomain $ }}'
     # Plain DB names (no release-name prefix). Only one instance per env.
     masterDataDB: master_data
     masterDataDBUser: master_data_user
@@ -242,7 +243,7 @@ masterData:
         rateLimitPerMinute: 0
         istio:
           enabled: true
-          host: 'catalogue.{{ tpl .Values.global.baseDomain $ }}'
+          host: 'master-data-public-api.{{ tpl .Values.global.baseDomain $ }}'
           gateway: internal
   masterDataUi:
     iamPublicUrl: 'https://{{ tpl .Values.global.staffPortalApiHostname $ }}'
@@ -1006,7 +1007,7 @@ openg2p-iam-service:
 openg2p-audit-manager:
   enabled: true
   global:
-    auditManagerHostname: 'auditmanager.{{ tpl .Values.global.baseDomain $ }}'
+    auditManagerHostname: 'audit-manager-api.{{ tpl .Values.global.baseDomain $ }}'
     postgresqlHost: '{{ tpl .Values.global.postgresqlHost $ }}'
     # Plain DB names (no release-name prefix). Only one instance per env.
     auditManagerDB: audit_manager
@@ -1148,7 +1149,7 @@ partner-management:
     pmDBUserPasswordKey: partner-management-db-user
     # Hostnames off the shared baseDomain (PM's own default is namespace-based).
     staffPortalUiHostname: 'partner-management.{{ tpl .Values.global.baseDomain $ }}'
-    staffPortalApiHostname: 'partner-management-staff-portal-api.{{ tpl .Values.global.baseDomain $ }}'
+    staffPortalApiHostname: 'partner-management-staff-api.{{ tpl .Values.global.baseDomain $ }}'
     partnerApiHostname: 'partner-management-partner-api.{{ tpl .Values.global.baseDomain $ }}'
     cookieDomain: '.{{ tpl .Values.global.baseDomain $ }}'
   staffPortalApi:
@@ -1158,7 +1159,7 @@ partner-management:
         # Not global.staffPortalApiHostname: the parent's global of that name is
         # the IAM staff API's hostname, and a parent global overrides the one set
         # above, so PM's API would share IAM's host and never be reachable.
-        host: 'pm-staff-portal.{{ tpl .Values.global.baseDomain $ }}'
+        host: 'partner-management-staff-api.{{ tpl .Values.global.baseDomain $ }}'
         destination: '{{ .Release.Name }}-pm-staff-portal-api'
     envVars:
       # Token `iss` is the EXTERNAL issuer; JWKS is fetched from the INTERNAL
@@ -1244,7 +1245,7 @@ openg2p-consent-manager:
     consentDBUserPasswordKey: consent-manager-db-user
     # Hostnames off the shared baseDomain.
     consentManagerHostname: 'consent-manager.{{ tpl .Values.global.baseDomain $ }}'
-    consentManagerPartnerHostname: 'consent-manager-partner.{{ tpl .Values.global.baseDomain $ }}'
+    consentManagerPartnerHostname: 'consent-manager-partner-api.{{ tpl .Values.global.baseDomain $ }}'
     consentManagerBeneHostname: 'consent-manager-bene.{{ tpl .Values.global.baseDomain $ }}'
     # CM reads partner keys and access policies from the in-cluster PM (same
     # commons release).

@@ -125,7 +125,7 @@ questions:
 - variable: masterData.masterDataAPI.catalogue.public.istio.host
   description: >-
     Hostname of the public catalogue (only /public/ is served on it). Defaults
-    to catalogue.<Base Domain>.
+    to master-data-public-api.<Base Domain>.
   type: string
   label: Public Catalogue Hostname
   group: Master Data
@@ -378,7 +378,7 @@ questions:
 
 - variable: global.agriStackExchange.trustedIssuer.jwksUrl
   description: >-
-    The Exchange CM's JWKS URL. Empty = https://consent-manager-partner.<exchange domain>/api/consent-manager-partner/.well-known/jwks.json.
+    The Exchange CM's JWKS URL. Empty = https://consent-manager-partner-api.<exchange domain>/api/consent-manager-partner/.well-known/jwks.json.
   type: string
   default: ""
   label: Trusted Issuer JWKS URL

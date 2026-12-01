@@ -5,7 +5,7 @@ type: application
 version: 0.0.0-develop
 dependencies:
 - name: openg2p-master-data
-  version: 0.0.0-develop.131
+  version: 0.0.0-develop.132
   repository: https://openg2p.github.io/openg2p-helm
   condition: masterData.enabled
   alias: masterData
@@ -50,7 +50,7 @@ dependencies:
   repository: https://openg2p.github.io/openg2p-helm
   condition: openg2p-inji-verify.enabled
 - name: openg2p-audit-manager
-  version: 0.0.0-develop.25
+  version: 0.0.0-develop.26
   repository: https://openg2p.github.io/openg2p-helm
   condition: openg2p-audit-manager.enabled
 - name: openg2p-staff-portal-ui
@@ -62,11 +62,11 @@ dependencies:
   repository: https://openg2p.github.io/openg2p-helm
   condition: openg2p-awe.enabled
 - name: partner-management
-  version: 0.0.0-develop.44
+  version: 0.0.0-develop.45
   repository: https://openg2p.github.io/openg2p-helm
   condition: partner-management.enabled
 - name: openg2p-consent-manager
-  version: 0.0.0-develop.101
+  version: 0.0.0-develop.102
   repository: https://openg2p.github.io/openg2p-helm
   condition: openg2p-consent-manager.enabled
 - name: keycloak-init
