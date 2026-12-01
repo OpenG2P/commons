@@ -385,13 +385,13 @@ questions:
   group: Consent Manager
   show_if: openg2p-consent-manager.enabled=true&&global.agriStackExchange.role=department
 
-# Partner portal: consent collected in person by partner users. Off by default.
+# Partner Consent Portal: consent collected in person by partner users. Off by default.
 - variable: openg2p-consent-manager.partnerPortal.enabled
   description: >-
     Turn on where partners' staff collect consent in this Consent Manager: in person, with the subject's national-ID login and signed form, checked by CM staff (e.g. on the Exchange's install). A registry's own install does not need it today: partners that call the registry directly present a consent they collected and signed themselves. Creates the Keycloak realm `partner` with its client, roles and partner_id attribute; partner users are then added in Keycloak.
   type: boolean
   default: false
-  label: Partner Portal?
+  label: Partner Consent Portal?
   group: Consent Manager
   show_if: openg2p-consent-manager.enabled=true
 
@@ -421,7 +421,7 @@ questions:
 - variable: esignet.enabled
   description: >-
     Install eSignet, the national-ID login service. Needed for the Consent
-    Manager's national-ID login (partner portal) and for credential issuance in
+    Manager's national-ID login (Partner Consent Portal) and for credential issuance in
     the Agent Portal (Inji Certify). Turn it off if neither is used.
   type: boolean
   label: Install eSignet?

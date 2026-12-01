@@ -776,7 +776,8 @@ keycloak:
   image:
     # Docker Hub (the Bitnami keycloak chart defaults registry to docker.io).
     repository: openg2p/keycloak
-    tag: 24.0.5-debian-12-r1-g2p3
+    # g2p4: login pages say "Username or email" (was "Email").
+    tag: 24.0.5-debian-12-r1-g2p4
     pullPolicy: Always
   auth:
     adminUser: admin
