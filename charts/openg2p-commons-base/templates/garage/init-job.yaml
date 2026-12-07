@@ -4,7 +4,7 @@ kind: Job
 metadata:
   # A regular Job, not a post-install hook: Helm runs post-install hooks only
   # after every resource is ready, but services that need the credentials this
-  # Job writes (e.g. Novu's `commons-minio` Secret) are never ready without it,
+  # Job writes (the S3 secret Novu reads) are never ready without it,
   # so as a hook the install deadlocked until the timeout. It waits for Garage
   # itself and is idempotent; the revision suffix gives each upgrade a fresh Job.
   name: {{ .Release.Name }}-garage-init-{{ .Release.Revision }}
@@ -43,11 +43,11 @@ spec:
 
               # ---- Access keys (idempotent) ----
               # `garage key create NAME` never fails on an existing name: it makes
-              # another key with the same name. So reuse the key the commons-minio
+              # another key with the same name. So reuse the key the S3
               # Secret already holds (services use it); create one only when there
               # is none; and always pick exactly one.
               secret_field() {
-                kubectl get secret commons-minio -n $NS -o jsonpath="{.data.$1}" 2>/dev/null | base64 -d 2>/dev/null || true
+                kubectl get secret {{ .Values.global.s3Secret }} -n $NS -o jsonpath="{.data.$1}" 2>/dev/null | base64 -d 2>/dev/null || true
               }
               ensure_key() {  # $1 key name, $2 Secret field holding its ID
                 id=$(secret_field "$2")
@@ -95,10 +95,10 @@ spec:
                 $KX ./garage bucket allow --read --owner "$bucket" --key "$READONLY_KEY_ID"
               done
 
-              # ---- Single consolidated secret: commons-minio ----
+              # ---- Single consolidated secret: {{ .Values.global.s3Secret }} ----
               # Used by ODK Central, Registry, and any other consumer.
               # 4 key pairs: root (read-write) creds + readonly creds.
-              kubectl create secret generic commons-minio \
+              kubectl create secret generic {{ .Values.global.s3Secret }} \
                 -n $NS \
                 --from-literal=root-user="$GARAGE_KEY_ID" \
                 --from-literal=root-password="$GARAGE_SECRET" \

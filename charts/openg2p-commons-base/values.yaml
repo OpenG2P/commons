@@ -21,8 +21,15 @@ global:
   # Service hostnames owned by commons-base — single source of truth used by both
   # the actual service deployments and the keycloak-init redirect URIs below.
   kafkaUiHostname: 'kafka.{{ tpl .Values.global.baseDomain $ }}'
-  garageHostname: 'garage.{{ tpl .Values.global.baseDomain $ }}'
-  minioHostname: 'minio.{{ tpl .Values.global.baseDomain $ }}'
+  # In-cluster Service created by the Garage subchart (<release>-garage).
+  # Consumers dial this. Change it only when that subchart is replaced.
+  s3ServiceName: '{{ .Release.Name }}-garage'
+  s3Port: "3900"
+  # Public S3 API hostname. Presigned URLs are opened by browsers.
+  s3Hostname: 'garage.{{ tpl .Values.global.baseDomain $ }}'
+  # Secret written by the Garage init job. Keys: root-user, root-password,
+  # readonly-user, readonly-password.
+  s3Secret: commons-s3
   novuApiHostname: 'novu-api.{{ tpl .Values.global.baseDomain $ }}'
   novuWsHostname: 'novu-ws.{{ tpl .Values.global.baseDomain $ }}'
   novuDashboardHostname: 'novu.{{ tpl .Values.global.baseDomain $ }}'
@@ -82,20 +89,15 @@ keycloak-init:
       themes:
         loginTheme: staff-portal
         adminTheme: staff-portal
-      # Only clients for services owned by commons-base (kafka-ui, minio
-      # console). Service-owned clients (superset, odk, staff-portal) are
-      # created by commons-services keycloak-init.
+      # Only clients for services owned by commons-base (kafka-ui).
+      # Service-owned clients (superset, odk, staff-portal) are created by
+      # commons-services keycloak-init.
       clients:
         - clientId: openg2p-kafka
           name: Kafka
           redirectUris:
             - 'https://{{ tpl .Values.global.kafkaUiHostname $ }}/*'
           clientRoles: ["Admin"]
-        - clientId: openg2p-minio
-          name: MinIO
-          redirectUris:
-            - 'https://{{ tpl .Values.global.minioHostname $ }}/*'
-          clientRoles: ["consoleAdmin"]
       users:
         - username: admin
           password: admin
@@ -109,8 +111,6 @@ keycloak-init:
           clientRoleMappings:
             openg2p-kafka:
               - "Admin"
-            openg2p-minio:
-              - "consoleAdmin"
 
 postgresql:
   enabled: true
@@ -245,99 +245,6 @@ redis-auth:
         memory: 32Mi
     persistence:
       enabled: false
-
-minio:
-  # Retired: Garage (below) is the object store. Not in the Rancher form. The
-  # Novu block still points at commons-minio, so Novu needs this turned on.
-  enabled: false
-  hostname: '{{ tpl .Values.global.minioHostname $ }}'
-  persistence:
-    enabled: true
-    size: 16Gi
-  # Based on observed usage ~100Mi. Increase for heavy S3 workloads.
-  resources:
-    requests:
-      cpu: 50m
-      memory: 128Mi
-  # Parent-owned Secret so root + readonly keys share commons-minio.
-  auth:
-    existingSecret: '{{ .Release.Name }}-minio'
-    rootUser: admin
-    rootPassword: ""
-  initContainers:
-    - name: wait-for-keycloak
-      image: busybox:1.36
-      imagePullPolicy: IfNotPresent
-      command:
-        - sh
-        - -c
-        - |
-          until wget -qO- {{ tpl .Values.global.keycloakInternalUrl $ }}/realms/master > /dev/null 2>&1; do
-            echo "Waiting for Keycloak..."
-            sleep 3
-          done
-
-  # Empty accessKey/secretKey = auto-generate (16 / 32 alphanumeric).
-  readOnlyUser:
-    enabled: true
-    accessKey: ""
-    secretKey: ""
-    policy: readonly
-
-  oidcWellKnownConfigUrl: '{{ tpl .Values.global.keycloakIssuerUrl $ }}/.well-known/openid-configuration'
-  oidcClientId: openg2p-minio
-  # Name of the secret in Kubernetes containing (DO NOT put password directly here)
-  # Same name as client id by convention.
-  oidcClientSecret: '{{ tpl .Values.oidcClientId $ }}'
-  # Key containing client password. Hardcoded in Keycloak Init script
-  oidcClientSecretKey: 'client_secret'
-
-  extraEnvVars:
-  - name: MINIO_IDENTITY_OPENID_CONFIG_URL
-    value: '{{ tpl .Values.oidcWellKnownConfigUrl $ }}'
-  - name: MINIO_IDENTITY_OPENID_CLIENT_ID
-    value: '{{ tpl .Values.oidcClientId $ }}'
-  - name: MINIO_IDENTITY_OPENID_DISPLAY_NAME
-    value: Keycloak
-  - name: MINIO_IDENTITY_OPENID_CLAIM_NAME
-    value: client_roles
-  - name: MINIO_IDENTITY_OPENID_SCOPES
-    value: openid,profile,email
-  - name: MINIO_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC
-    value: "on"
-  - name: MINIO_IDENTITY_OPENID_CLAIM_USERINFO
-    value: "on"
-  - name: MINIO_IDENTITY_OPENID_CLIENT_SECRET
-    valueFrom:
-      secretKeyRef:
-        name: '{{ tpl .Values.oidcClientSecret $ }}'
-        key: '{{ tpl .Values.oidcClientSecretKey $ }}'
-
-  istio:
-    enabled: true
-    virtualservice:
-      enabled: true
-      # Console UI hostname
-      host: 'minio.{{ tpl .Values.global.baseDomain $ }}'
-      # S3 API hostname
-      apiHost: 'minio-api.{{ tpl .Values.global.baseDomain $ }}'
-      gateway: "internal"
-      destination: '{{ include "common.names.fullname" . }}'
-      # Console UI port
-      destinationPort: "9001"
-      # S3 API port
-      apiPort: "9000"
-    gateway:
-      enabled: false
-      host: ""
-      ingressController:
-        istio: ingressgateway
-      httpTlsRedirect: true
-      httpEnabled: true
-      httpsEnabled: false
-      tls:
-        mode: SIMPLE
-        credentialName: ""
 
 garage:
   enabled: true
@@ -612,7 +519,7 @@ kafkaUi:
       host: ""
       gateway: "internal"
       # In the following destination properties the context is root not ".Values.kafka"
-      # nor ".Values.kafkaUi" unlike other subcharts (like minio)
+      # nor ".Values.kafkaUi" unlike other subcharts
       # because of difference in structure.
       destination: '{{ include "common.names.fullname" .Subcharts.kafka }}-ui'
       destinationPort: '{{ .Values.kafkaUi.service.port }}'
@@ -662,20 +569,20 @@ novu:
       API_ROOT_URL: 'https://{{ tpl .Values.global.novuApiHostname $ }}'
       FRONT_BASE_URL: 'https://{{ tpl .Values.global.novuDashboardHostname $ }}'
       NOVU_SECRET_KEY: ''
-    # Object storage is the commons Garage (S3 API on :3900). The '<release>-minio'
-    # Secret holds Garage's keys: the Garage init job writes it under that name.
+    # S3 API. The Novu chart tpl's extraEnvVars once, so the inner tpl
+    # expands s3ServiceName. Credentials are the commons S3 secret.
     extraEnvVars:
       - name: S3_LOCAL_STACK
-        value: 'http://{{ .Release.Name }}-garage:3900'
+        value: 'http://{{ tpl .Values.global.s3ServiceName $ }}:{{ .Values.global.s3Port }}'
       - name: AWS_ACCESS_KEY_ID
         valueFrom:
           secretKeyRef:
-            name: '{{ .Release.Name }}-minio'
+            name: '{{ .Values.global.s3Secret }}'
             key: root-user
       - name: AWS_SECRET_ACCESS_KEY
         valueFrom:
           secretKeyRef:
-            name: '{{ .Release.Name }}-minio'
+            name: '{{ .Values.global.s3Secret }}'
             key: root-password
   worker:
     image:
@@ -684,16 +591,16 @@ novu:
       tag: 3.19.0
     extraEnvVars:
       - name: S3_LOCAL_STACK
-        value: 'http://{{ .Release.Name }}-garage:3900'
+        value: 'http://{{ tpl .Values.global.s3ServiceName $ }}:{{ .Values.global.s3Port }}'
       - name: AWS_ACCESS_KEY_ID
         valueFrom:
           secretKeyRef:
-            name: '{{ .Release.Name }}-minio'
+            name: '{{ .Values.global.s3Secret }}'
             key: root-user
       - name: AWS_SECRET_ACCESS_KEY
         valueFrom:
           secretKeyRef:
-            name: '{{ .Release.Name }}-minio'
+            name: '{{ .Values.global.s3Secret }}'
             key: root-password
   ws:
     image:
@@ -762,7 +669,9 @@ novu:
           memory: 64Mi
   localstack:
     enabled: false
-  # Object storage is the commons Garage; the Garage init job creates the bucket.
+  # The Novu chart base64s this without tpl, so it cannot reference
+  # s3ServiceName. It is the expanded address of that Service (release name
+  # is locked to commons). S3_LOCAL_STACK above is what the pods use.
   externalS3:
     storageService: s3
     endpoint: 'http://commons-garage:3900'

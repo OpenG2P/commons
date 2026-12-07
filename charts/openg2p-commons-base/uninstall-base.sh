@@ -21,7 +21,7 @@
 #                                             secrets: keycloak-db-user, superset-db-user,
 #                                             odk-db-user, keymgr-db-user, mockid-db-user,
 #                                             esignet-db-user)
-#   5. Delete PVCs by label                  (postgresql, kafka, minio, redis,
+#   5. Delete PVCs by label                  (postgresql, kafka, garage, redis,
 #                                             redis-auth, softhsm) — this is what actually
 #                                             drops every database
 #   6. Delete PVs still bound to those PVCs
