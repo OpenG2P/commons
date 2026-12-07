@@ -42,8 +42,9 @@ global:
   # different naming convention (e.g. <service>.<env>.<domain>).
   supersetHostname: 'superset.{{ tpl .Values.global.baseDomain $ }}'
   odkHostname: 'odk.{{ tpl .Values.global.baseDomain $ }}'
-  # iamHostname is the family-level base (e.g. iam.<baseDomain>). Specific
-  # IAM service APIs are derived from it via a service-specific prefix.
+  # iamHostname is the family-level base (e.g. iam.<baseDomain>) and the IAM
+  # console's host. Specific IAM service APIs are derived from it via a
+  # service-specific prefix.
   iamHostname: 'iam.{{ tpl .Values.global.baseDomain $ }}'
   # Hostname of the IAM staff portal API. Used by both the IAM service deployment
   # and the Keycloak staff-portal client's redirect URI — single source of truth.
@@ -959,6 +960,16 @@ openg2p-iam-service:
     # Override the subchart default ('staff-{{ iamHostname }}') with our global
     # so the deployment hostname AND the Keycloak redirect URI stay in sync.
     hostname: '{{ tpl .Values.global.staffPortalApiHostname $ }}'
+    envVarsFrom:
+      # Built-in tiles of applications not installed here (Superset when
+      # "Install Superset?" is off): left out of the Staff Portal. See
+      # templates/staff-portal-tiles.yaml. Optional, so an IAM without the
+      # ConfigMap keeps every tile.
+      IAM_STAFF_DATA_APPLICATIONS_NOT_INSTALLED:
+        configMapKeyRef:
+          name: '{{ .Release.Name }}-staff-portal-tiles'
+          key: applications-not-installed
+          optional: true
     # Image comes from the IAM chart (pinned to the chart version), like
     # iamAgentPortalApi and iamStaffUi below.
     # Based on observed usage ~159Mi. Python FastAPI app.
@@ -967,7 +978,7 @@ openg2p-iam-service:
         cpu: 50m
         memory: 256Mi
   iamStaffUi:
-    hostname: 'iam-staff-ui.{{ tpl .Values.global.baseDomain $ }}'
+    hostname: '{{ tpl .Values.global.iamHostname $ }}'
   iamAgentPortalApi:
     hostname: '{{ tpl .Values.global.agentPortalApiHostname $ }}'
     # Same profile as the staff API — a Python FastAPI app doing OIDC login.
@@ -993,7 +1004,7 @@ openg2p-iam-service:
     registryApplicationUrl: 'https://registry.{{ tpl .Values.global.baseDomain $ }}'
     supersetApplicationUrl: 'https://{{ tpl .Values.global.supersetHostname $ }}'
     authCookieDomain: '.{{ tpl .Values.global.baseDomain $ }}'
-    iamStaffUiApplicationUrl: 'https://iam-staff-ui.{{ tpl .Values.global.baseDomain $ }}'
+    iamStaffUiApplicationUrl: 'https://{{ tpl .Values.global.iamHostname $ }}'
   postgres-init:
     enabled: true
     nameOverride: iam-pg-init
@@ -1191,7 +1202,7 @@ partner-management:
           {{- $role := $x.role | default "" -}}
           {{- if $x.compositeJwksUrl -}}{{ $x.compositeJwksUrl }}
           {{- else if eq $role "department" -}}
-          https://agri-composite.{{ $x.exchangeDomain | default (printf "agrix.%s" (splitn "." 2 (tpl .Values.global.baseDomain $))._1) }}/.well-known/jwks.json
+          https://agri-composite-partner-api.{{ $x.exchangeDomain | default (printf "agrix.%s" (splitn "." 2 (tpl .Values.global.baseDomain $))._1) }}/.well-known/jwks.json
           {{- end -}}
   partnerApi:
     nameOverride: pm-partner-api
@@ -1250,6 +1261,7 @@ openg2p-consent-manager:
     consentManagerHostname: 'consent-manager.{{ tpl .Values.global.baseDomain $ }}'
     consentManagerPartnerHostname: 'consent-manager-partner-api.{{ tpl .Values.global.baseDomain $ }}'
     consentManagerBeneHostname: 'consent-manager-bene.{{ tpl .Values.global.baseDomain $ }}'
+    consentPartnerPortalHostname: 'partner-consent-portal.{{ tpl .Values.global.baseDomain $ }}'
     # CM reads partner keys and access policies from the in-cluster PM (same
     # commons release).
     partnerManagementApiUrl: http://commons-services-pm-partner-api

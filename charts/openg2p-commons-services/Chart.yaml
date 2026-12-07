@@ -54,7 +54,7 @@ dependencies:
   repository: https://openg2p.github.io/openg2p-helm
   condition: openg2p-audit-manager.enabled
 - name: openg2p-staff-portal-ui
-  version: 0.0.0-develop.65
+  version: 0.0.0-develop.66
   repository: https://openg2p.github.io/openg2p-helm
   condition: openg2p-staff-portal-ui.enabled
 - name: openg2p-awe
