@@ -1267,6 +1267,14 @@ openg2p-consent-manager:
     partnerManagementApiUrl: http://commons-services-pm-partner-api
     partnerManagementAdminApiUrl: http://commons-services-pm-staff-portal-api
     pmSeedClientId: commons-services-staff-portal
+  # Signed consent forms uploaded through the Partner Consent Portal: the
+  # commons Garage and its S3 secret (the chart's default is still the old
+  # commons-minio, which a new install does not have). Literals, like the
+  # Master Data store above. Used only when the Partner Consent Portal is on.
+  evidence:
+    s3:
+      endpoint: http://commons-garage:3900
+      existingSecret: commons-s3
   # STAFF api — commons-services-cm-api. Token `iss` is the EXTERNAL issuer; JWKS
   # is fetched from the INTERNAL Keycloak URL (commons splits these two).
   consentManagerApi:
