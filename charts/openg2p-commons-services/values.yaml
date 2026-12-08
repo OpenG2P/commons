@@ -24,8 +24,11 @@ global:
   # for external PostgreSQL). install.sh sets this from BASE_RELEASE.
   postgresqlSecret: commons-postgresql
   postgresqlSecretKey: postgres-password
-  garageInstallationName: commons-garage
-  minioInstallationName: commons-minio
+  # Commons-base Garage Service and the secret its init job writes.
+  # This release is commons-services, so these are literals, not Release.Name.
+  s3ServiceName: commons-garage
+  s3Port: "3900"
+  s3Secret: commons-s3
 
   sysAdminEmail: admin@openg2p.sandbox.org
   redisInstallationName: commons-redis
@@ -155,10 +158,12 @@ masterData:
   # install cannot attach invented figures to a real country. A real deployment
   # names its country, so this one does.
   geoSeed:
-    # Same store as masterDataAPI.catalogue.boundaryStore above. Literal for the
-    # same reason: geo-seed-job.yaml uses it with no tpl at all.
+    # Same store as masterDataAPI.catalogue.boundaryStore. LITERALS: the
+    # published Master Data chart copies these without a second tpl, so a
+    # {{ }} here is injected into the pod env unchanged.
     objectStore:
       endpoint: http://commons-garage:3900
+      existingSecret: commons-s3
       bucket: openg2p-geo
     # The value is a DIRECTORY NAME under packs/ in openg2p-data
     # (https://github.com/openg2p/openg2p-data), conventionally the ISO 3166
@@ -218,13 +223,12 @@ masterData:
       awe:
         # In-cluster AWE service. Single tpl pass in the subchart: one level of {{ }}.
         baseUrl: 'http://{{ .Release.Name }}-awe'
-      # Boundary GeoJSON store -- Garage, not the retired MinIO. The subchart
-      # default is http://commons-minio:9000. Must be a LITERAL: the subchart
-      # renders it through a single tpl pass, so a nested {{ }} would leak.
-      # Credentials stay in the commons-minio Secret (written by the Garage init
-      # job in commons-base). Keep in step with geoSeed.objectStore below.
+      # Boundary GeoJSON store. LITERALS, same reason as geoSeed.objectStore:
+      # the published chart does not tpl these values. Keep in step with
+      # geoSeed.objectStore below.
       boundaryStore:
         endpoint: http://commons-garage:3900
+        existingSecret: commons-s3
         bucket: openg2p-geo
       # Version notifications to the commons WebSub hub (installed by default,
       # "Install WebSub?"). Single tpl pass in the subchart, so one level of {{ }}.
@@ -261,9 +265,9 @@ odk-central:
   hostname: '{{ tpl .Values.global.odkHostname $ }}'
 
   postgresqlInstallationName: '{{ tpl .Values.global.postgresqlHost $ }}'
-  # Name of the S3 credentials SECRET (keys root-user / root-password), not the
-  # S3 host. The Garage init job in commons-base writes them to commons-minio.
-  minioInstallationName: '{{ tpl .Values.global.minioInstallationName $ }}'
+  # ODK's chart still calls this key minioInstallationName. The value is
+  # the S3 secret, not a host. One tpl in the ODK chart expands s3Secret.
+  minioInstallationName: '{{ .Values.global.s3Secret }}'
   # SMTP host for ODK's own mail (invitations). ODK only speaks SMTP -- it cannot
   # use Novu -- and there is no in-cluster mail relay any more, so this is empty
   # (ODK runs; only email-sending actions fail). To enable ODK mail, set it to a
@@ -279,9 +283,8 @@ odk-central:
   oidcClientSecretKey: 'client_secret'
 
   s3BlobsEnabled: true
-  # Garage S3 API port (3900). Use the internal cluster service name — pod-to-pod,
-  # not via Istio.
-  s3ServerUrl: 'http://{{ tpl .Values.global.garageInstallationName $ }}:3900'
+  # In-cluster S3 API. One tpl in the ODK chart.
+  s3ServerUrl: 'http://{{ .Values.global.s3ServiceName }}:{{ .Values.global.s3Port }}'
 
   odk-central-enketo:
     enabled: true
@@ -316,15 +319,15 @@ odk-central:
         cpu: 50m
         memory: 512Mi
     initContainers:
-    - name: wait-for-minio
+    - name: wait-for-s3
       image: busybox:1.36
       imagePullPolicy: IfNotPresent
       command:
         - sh
         - -c
         - |
-          until nc -zv {{ tpl .Values.global.garageInstallationName $ }} 3900; do
-            echo "Waiting for Garage..."
+          until nc -zv {{ .Values.global.s3ServiceName }} {{ .Values.global.s3Port }}; do
+            echo "Waiting for the S3 service..."
             sleep 2
           done
     envVars:

@@ -66,13 +66,29 @@ questions:
   group: PostgreSQL
   show_if: postgresql.enabled=false
 
-# Object store
-- variable: global.garageHostname
+# Object store. The chart installs Garage. These fields are what clients
+# dial; change them when that chart dependency is replaced.
+- variable: global.s3Hostname
   description: >-
-    Public hostname of the S3-compatible object store API. Defaults to
-    garage.<Base Domain>.
+    Public hostname of the S3 API. Browsers open presigned URLs here.
+    Defaults to garage.<Base Domain>.
   type: string
   label: Object Store (S3) Hostname
+  group: Object Store
+
+- variable: global.s3ServiceName
+  description: >-
+    In-cluster Service name of the S3 API. Defaults to <release>-garage.
+    Change this only when the installed object-store chart is no longer Garage.
+  type: string
+  label: Object Store (S3) Service
+  group: Object Store
+
+- variable: global.s3Port
+  description: >-
+    Port of the in-cluster S3 API. Garage uses 3900.
+  type: string
+  label: Object Store (S3) Port
   group: Object Store
 
 # Kafka

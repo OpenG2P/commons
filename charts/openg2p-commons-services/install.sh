@@ -95,7 +95,7 @@ helm upgrade --install "$RELEASE" "$SCRIPT_DIR" \
   --set global.postgresqlSecret="${BASE_RELEASE}-postgresql" \
   --set global.redisInstallationName="${BASE_RELEASE}-redis" \
   --set global.redisAuthInstallationName="${BASE_RELEASE}-redis-auth" \
-  --set global.minioInstallationName="${BASE_RELEASE}-minio" \
+  --set global.s3ServiceName="${BASE_RELEASE}-garage" \
   --set global.kafkaInstallationName="${BASE_RELEASE}-kafka" \
   --set global.softhsmInstallationName="${BASE_RELEASE}-softhsm" \
   --timeout 20m \

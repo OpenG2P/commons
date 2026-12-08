@@ -29,7 +29,7 @@
 #   6. Delete PVCs by label                    (keymanager .p12 keystore, superset, …)
 #   7. Delete PVs still bound to those PVCs
 #
-# NOT removed (by design): base infrastructure — PostgreSQL server, Kafka, MinIO,
+# NOT removed (by design): base infrastructure — PostgreSQL server, Kafka, Garage,
 # Redis, SoftHSM, Keycloak — and the databases OWNED by commons-base
 # (superset, odkdb, mosip_esignet, mosip_mockidentitysystem, mosip_keymgr, keycloak).
 # Those belong to commons-base; run uninstall-base.sh to remove them (deleting the
@@ -396,5 +396,5 @@ fi
 echo
 _green "==> Done."
 [[ "$DRY_RUN" == true ]] && _yellow "    (dry-run — nothing was actually changed)"
-echo "    Base infra (PostgreSQL/Kafka/MinIO/Redis/SoftHSM/Keycloak) untouched —"
+echo "    Base infra (PostgreSQL/Kafka/Garage/Redis/SoftHSM/Keycloak) untouched —"
 echo "    run uninstall-base.sh from openg2p-commons-base to remove it."

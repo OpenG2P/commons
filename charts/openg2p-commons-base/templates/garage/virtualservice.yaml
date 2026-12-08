@@ -1,5 +1,5 @@
 {{- if .Values.garage.enabled }}
-{{- $hostname := tpl .Values.global.garageHostname $ }}
+{{- $hostname := tpl .Values.global.s3Hostname $ }}
 {{- $destination := printf "%s-garage" .Release.Name }}
 {{- $apiPort := 3900 }}
 {{- $gateway := "internal" }}
