@@ -1265,8 +1265,6 @@ openg2p-consent-manager:
     # CM reads partner keys and access policies from the in-cluster PM (same
     # commons release).
     partnerManagementApiUrl: http://commons-services-pm-partner-api
-    partnerManagementAdminApiUrl: http://commons-services-pm-staff-portal-api
-    pmSeedClientId: commons-services-staff-portal
   # Signed consent forms uploaded through the Partner Consent Portal: the
   # commons Garage and its S3 secret (the chart's default is still the old
   # commons-minio, which a new install does not have). Literals, like the
@@ -1343,11 +1341,10 @@ openg2p-consent-manager:
   keycloak-init:
     enabled: true
     nameOverride: cm-kc-init
-  # Don't create test data in a commons install by default — smoke only.
+  # Sanity: smoke and contract checks only (they create no data).
   sanity:
-    runE2e: false
-    # Prefix the sanity + pm-seed Job names with 'cm', matching the other CM
-    # components (cm-api/cm-ui/…): <release>-cm-sanity / <release>-cm-pm-seed.
+    # Prefix the sanity Job name with 'cm', matching the other CM components
+    # (cm-api/cm-ui/…): <release>-cm-sanity.
     nameOverride: cm
     # The CM APIs are renamed to <release>-cm-api / <release>-cm-partner-api via
     # nameOverride above, so the subchart's default sanity URLs (<release>-api /
