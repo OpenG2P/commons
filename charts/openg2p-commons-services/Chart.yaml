@@ -42,11 +42,11 @@ dependencies:
   repository: https://openg2p.github.io/openg2p-helm
   condition: openg2p-iam-service.enabled
 - name: openg2p-inji-certify
-  version: 0.0.0-develop.17
+  version: 0.0.0-develop.18
   repository: https://openg2p.github.io/openg2p-helm
   condition: openg2p-inji-certify.enabled
 - name: openg2p-inji-verify
-  version: 0.0.0-develop.17
+  version: 0.0.0-develop.18
   repository: https://openg2p.github.io/openg2p-helm
   condition: openg2p-inji-verify.enabled
 - name: openg2p-audit-manager
