@@ -42,8 +42,9 @@ global:
   # different naming convention (e.g. <service>.<env>.<domain>).
   supersetHostname: 'superset.{{ tpl .Values.global.baseDomain $ }}'
   odkHostname: 'odk.{{ tpl .Values.global.baseDomain $ }}'
-  # iamHostname is the family-level base (e.g. iam.<baseDomain>). Specific
-  # IAM service APIs are derived from it via a service-specific prefix.
+  # iamHostname is the family-level base (e.g. iam.<baseDomain>) and the IAM
+  # console's host. Specific IAM service APIs are derived from it via a
+  # service-specific prefix.
   iamHostname: 'iam.{{ tpl .Values.global.baseDomain $ }}'
   # Hostname of the IAM staff portal API. Used by both the IAM service deployment
   # and the Keycloak staff-portal client's redirect URI — single source of truth.
@@ -51,6 +52,8 @@ global:
   # Agent portal (IAM). Agents are a separate audience from staff — their own
   # realm, their own host.
   agentPortalApiHostname: 'agent-{{ tpl .Values.global.iamHostname $ }}'
+  # IAM's agent screen (IAM 1.5). Also the agent realm's redirect URI.
+  iamAgentUiHostname: 'iam-agent.{{ tpl .Values.global.baseDomain $ }}'
   # The agent portal UI's PUBLIC host. commons-services does NOT serve it -- the
   # registry chart does -- but commons-services owns the Keycloak client and the
   # IAM login provider that must agree with it, so it has to be told the value.
@@ -956,9 +959,25 @@ openg2p-iam-service:
   # hostnames, DB names, and resources so this install stays in sync with
   # Keycloak redirect URIs and the shared Postgres.
   iamStaffPortalApi:
+    # IAM 1.5 renamed its services (iam-staff-api, iam-agent-api). Every registry,
+    # staff UI and Commons service calls them by the earlier names, so those are
+    # kept here, with the IAM chart's own URLs that name the services.
+    nameOverride: iam-staff-portal-api
+    envVars:
+      IAM_STAFF_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-staff-portal-api'
     # Override the subchart default ('staff-{{ iamHostname }}') with our global
     # so the deployment hostname AND the Keycloak redirect URI stay in sync.
     hostname: '{{ tpl .Values.global.staffPortalApiHostname $ }}'
+    envVarsFrom:
+      # Built-in tiles of applications not installed here (Superset when
+      # "Install Superset?" is off): left out of the Staff Portal. See
+      # templates/staff-portal-tiles.yaml. Optional, so an IAM without the
+      # ConfigMap keeps every tile.
+      IAM_STAFF_DATA_APPLICATIONS_NOT_INSTALLED:
+        configMapKeyRef:
+          name: '{{ .Release.Name }}-staff-portal-tiles'
+          key: applications-not-installed
+          optional: true
     # Image comes from the IAM chart (pinned to the chart version), like
     # iamAgentPortalApi and iamStaffUi below.
     # Based on observed usage ~159Mi. Python FastAPI app.
@@ -967,14 +986,20 @@ openg2p-iam-service:
         cpu: 50m
         memory: 256Mi
   iamStaffUi:
-    hostname: 'iam-staff-ui.{{ tpl .Values.global.baseDomain $ }}'
+    hostname: '{{ tpl .Values.global.iamHostname $ }}'
   iamAgentPortalApi:
+    nameOverride: iam-agent-portal-api
+    envVars:
+      IAM_AGENT_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-agent-portal-api'
+      IAM_AGENT_AGENT_API_URL: 'http://{{ .Release.Name }}-iam-agent-portal-api'
     hostname: '{{ tpl .Values.global.agentPortalApiHostname $ }}'
     # Same profile as the staff API — a Python FastAPI app doing OIDC login.
     resources:
       requests:
         cpu: 50m
         memory: 256Mi
+  iamPartnerApi:
+    hostname: 'iam-partner-api.{{ tpl .Values.global.baseDomain $ }}'
   global:
     # Plain DB names (no release-name prefix). Only one instance per env.
     iamDB: iam
@@ -993,7 +1018,7 @@ openg2p-iam-service:
     registryApplicationUrl: 'https://registry.{{ tpl .Values.global.baseDomain $ }}'
     supersetApplicationUrl: 'https://{{ tpl .Values.global.supersetHostname $ }}'
     authCookieDomain: '.{{ tpl .Values.global.baseDomain $ }}'
-    iamStaffUiApplicationUrl: 'https://iam-staff-ui.{{ tpl .Values.global.baseDomain $ }}'
+    iamStaffUiApplicationUrl: 'https://{{ tpl .Values.global.iamHostname $ }}'
   postgres-init:
     enabled: true
     nameOverride: iam-pg-init
@@ -1191,7 +1216,7 @@ partner-management:
           {{- $role := $x.role | default "" -}}
           {{- if $x.compositeJwksUrl -}}{{ $x.compositeJwksUrl }}
           {{- else if eq $role "department" -}}
-          https://agri-composite.{{ $x.exchangeDomain | default (printf "agrix.%s" (splitn "." 2 (tpl .Values.global.baseDomain $))._1) }}/.well-known/jwks.json
+          https://agri-composite-partner-api.{{ $x.exchangeDomain | default (printf "agrix.%s" (splitn "." 2 (tpl .Values.global.baseDomain $))._1) }}/.well-known/jwks.json
           {{- end -}}
   partnerApi:
     nameOverride: pm-partner-api
@@ -1250,11 +1275,18 @@ openg2p-consent-manager:
     consentManagerHostname: 'consent-manager.{{ tpl .Values.global.baseDomain $ }}'
     consentManagerPartnerHostname: 'consent-manager-partner-api.{{ tpl .Values.global.baseDomain $ }}'
     consentManagerBeneHostname: 'consent-manager-bene.{{ tpl .Values.global.baseDomain $ }}'
+    consentPartnerPortalHostname: 'partner-consent-portal.{{ tpl .Values.global.baseDomain $ }}'
     # CM reads partner keys and access policies from the in-cluster PM (same
     # commons release).
     partnerManagementApiUrl: http://commons-services-pm-partner-api
-    partnerManagementAdminApiUrl: http://commons-services-pm-staff-portal-api
-    pmSeedClientId: commons-services-staff-portal
+  # Signed consent forms uploaded through the Partner Consent Portal: the
+  # commons Garage and its S3 secret (the chart's default is still the old
+  # commons-minio, which a new install does not have). Literals, like the
+  # Master Data store above. Used only when the Partner Consent Portal is on.
+  evidence:
+    s3:
+      endpoint: http://commons-garage:3900
+      existingSecret: commons-s3
   # STAFF api — commons-services-cm-api. Token `iss` is the EXTERNAL issuer; JWKS
   # is fetched from the INTERNAL Keycloak URL (commons splits these two).
   consentManagerApi:
@@ -1323,11 +1355,10 @@ openg2p-consent-manager:
   keycloak-init:
     enabled: true
     nameOverride: cm-kc-init
-  # Don't create test data in a commons install by default — smoke only.
+  # Sanity: smoke and contract checks only (they create no data).
   sanity:
-    runE2e: false
-    # Prefix the sanity + pm-seed Job names with 'cm', matching the other CM
-    # components (cm-api/cm-ui/…): <release>-cm-sanity / <release>-cm-pm-seed.
+    # Prefix the sanity Job name with 'cm', matching the other CM components
+    # (cm-api/cm-ui/…): <release>-cm-sanity.
     nameOverride: cm
     # The CM APIs are renamed to <release>-cm-api / <release>-cm-partner-api via
     # nameOverride above, so the subchart's default sanity URLs (<release>-api /

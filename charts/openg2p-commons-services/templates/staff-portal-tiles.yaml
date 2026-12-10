@@ -1,0 +1,31 @@
+{{- /*
+  Staff Portal tiles of applications this install does not have.
+
+  IAM seeds some Staff Portal tiles itself (Superset among them). A tile whose
+  application is not installed is a dead link, so IAM is told which ones to
+  leave out: it reads this list as IAM_STAFF_DATA_APPLICATIONS_NOT_INSTALLED
+  (openg2p-iam-service.iamStaffPortalApi.envVarsFrom in values.yaml), does not
+  add those tiles, and switches them off where an earlier install added them.
+
+  A subchart sees only its own values and globals, not this chart's install
+  switches, hence the ConfigMap. IAM reads it when it starts: turning an
+  application on or off on an existing install moves its tile at IAM's next
+  restart (every IAM version change restarts it).
+*/ -}}
+{{- if (index .Values "openg2p-iam-service").enabled }}
+{{- $notInstalled := list }}
+{{- if not .Values.superset.enabled }}
+{{- $notInstalled = append $notInstalled "openg2p-superset" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-staff-portal-tiles
+  labels:
+    app.kubernetes.io/name: staff-portal-tiles
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+data:
+  # Tile mnemonics, as a JSON list.
+  applications-not-installed: {{ $notInstalled | toJson | quote }}
+{{- end }}

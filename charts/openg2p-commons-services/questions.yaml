@@ -255,17 +255,6 @@ questions:
   group: Consent Manager
   show_if: openg2p-consent-manager.enabled=true
 
-- variable: openg2p-consent-manager.sanity.runE2e
-  description: >-
-    Run the full end-to-end sanity (signed /validate round-trip) on each
-    install/upgrade. This seeds a persistent test partner into Partner
-    Management first. Leave off for production; the smoke + contract checks
-    still run either way.
-  type: boolean
-  label: Run Consent Manager E2E Sanity?
-  group: Consent Manager
-  show_if: openg2p-consent-manager.enabled=true
-
 # Signing key: receipts and consent records are signed with it. The demo key is
 # public — every real install sets its own.
 - variable: openg2p-consent-manager.consentManagerApi.signingKey.mode
@@ -311,7 +300,7 @@ questions:
 # parent global would override the subcharts' own values.
 - variable: global.agriStackExchange.role
   description: >-
-    Role of this Consent Manager in a data exchange (e.g. Agri Stack), where a Composite reads several registries. exchange: choose on the Exchange's install; this CM issues the Composite a consent token per registry. department: choose on each registry's install (e.g. a department's Farmer Registry); this CM accepts consent tokens from the Exchange CM. none: not part of a data exchange.
+    Is this install part of a data stack like Agri Stack? none: no (the default). exchange: this CM runs as part of the Exchange. department: this CM runs as part of a department, whose registries the Exchange reads (e.g. a Farmer Registry). With exchange and department set, the installs accept each other's consents and keys without manual setup.
   type: enum
   options:
     - none
@@ -351,7 +340,7 @@ questions:
 
 - variable: global.agriStackExchange.compositeJwksUrl
   description: >-
-    Where a department's Partner Management reads the Composite's public keys; it onboards the Composite (partner PARTNER_AGRI_COMPOSITE) with this URL at install, with no access policy. Empty = https://agri-composite.<exchange domain>/.well-known/jwks.json in a department; at the Exchange the Composite is not onboarded (nothing there needs its key) unless a URL is set here.
+    Where a department's Partner Management reads the Composite's public keys; it onboards the Composite (partner PARTNER_AGRI_COMPOSITE) with this URL at install, with no access policy. Empty = https://agri-composite-partner-api.<exchange domain>/.well-known/jwks.json in a department; at the Exchange the Composite is not onboarded (nothing there needs its key) unless a URL is set here.
   type: string
   default: ""
   label: Composite JWKS URL
@@ -388,24 +377,12 @@ questions:
 # Partner Consent Portal: consent collected in person by partner users. Off by default.
 - variable: openg2p-consent-manager.partnerPortal.enabled
   description: >-
-    Turn on where partners' staff collect consent in this Consent Manager: in person, with the subject's national-ID login and signed form, checked by CM staff (e.g. on the Exchange's install). A registry's own install does not need it today: partners that call the registry directly present a consent they collected and signed themselves. Creates the Keycloak realm `partner` with its client, roles and partner_id attribute; partner users are then added in Keycloak.
+    Turn on where partners' staff collect consent in person through this Consent Manager, e.g. at the Exchange. Registries do not need it: partners present the consents they collected themselves. At the Exchange, the person giving consent logs in with their national ID. Creates the Keycloak realm `partner`; partner users are added there.
   type: boolean
   default: false
   label: Partner Consent Portal?
   group: Consent Manager
   show_if: openg2p-consent-manager.enabled=true
-
-- variable: openg2p-consent-manager.partnerPortal.subjectAuth.enabled
-  description: >-
-    Require the subject's national-ID login through eSignet on every request
-    (with the signed form and the staff check). Needs eSignet and, for testing,
-    the mock identity system (group National ID login). Always on for the
-    exchange role.
-  type: boolean
-  default: false
-  label: Require National-ID Login (eSignet)?
-  group: Consent Manager
-  show_if: openg2p-consent-manager.enabled=true&&openg2p-consent-manager.partnerPortal.enabled=true&&global.agriStackExchange.role!=exchange
 
 - variable: openg2p-consent-manager.partnerPortal.requiredSubjectIdentifiers
   description: >-
@@ -420,12 +397,10 @@ questions:
 
 - variable: esignet.enabled
   description: >-
-    Install eSignet, the national-ID login service. Needed for the Consent
-    Manager's national-ID login (Partner Consent Portal) and for credential issuance in
-    the Agent Portal (Inji Certify). Turn it off if neither is used.
+    Install eSignet, the national-ID login service.
   type: boolean
   label: Install eSignet?
-  group: National ID login (eSignet)
+  group: eSignet
 
 - variable: mock-identity-system.enabled
   description: >-
@@ -434,13 +409,13 @@ questions:
     ID system.
   type: boolean
   label: Install Mock Identity System?
-  group: National ID login (eSignet)
+  group: eSignet
 
 # ---------------------------------------------------------------------------
 # Inji Certify — the verifiable credential issuer.
 # ---------------------------------------------------------------------------
 - variable: openg2p-inji-certify.enabled
-  description: "Issue and sign verifiable credentials. One issuer per environment; the registries' agent portals push claims here. Turning it off leaves an environment unable to produce a credential at all. Credential issuance also needs eSignet (group National ID login)."
+  description: "Issue and sign verifiable credentials. One issuer per environment; the registries' agent portals push claims here. Turning it off leaves an environment unable to produce a credential at all. Credential issuance also needs eSignet (group eSignet)."
   type: boolean
   default: true
   label: Install Inji Certify?
