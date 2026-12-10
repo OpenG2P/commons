@@ -1019,6 +1019,30 @@ openg2p-iam-service:
     supersetApplicationUrl: 'https://{{ tpl .Values.global.supersetHostname $ }}'
     authCookieDomain: '.{{ tpl .Values.global.baseDomain $ }}'
     iamStaffUiApplicationUrl: 'https://{{ tpl .Values.global.iamHostname $ }}'
+  keycloak-init:
+    realms:
+      agent:
+        # IAM's chart also defines the agent-portal client; Commons creates it
+        # (keycloak-init above, with IAM's settings merged in), as two
+        # definitions would create its Secret twice and fail the install. A list
+        # replaces the chart's, so IAM's other agent-realm clients are repeated
+        # here unchanged.
+        clients:
+          - clientId: agent-app
+            name: Agent App
+            description: OIDC client for the agent mobile app.
+            publicClient: false
+            redirectUris:
+              - "*"
+            webOrigins: ["+"]
+          # Same client id/secret as in the staff realm (one Secret, iam-provision).
+          - clientId: iam-provision
+            name: IAM Provisioning
+            description: Service-account client for IAM Keycloak provisioning in the agent realm.
+            publicClient: false
+            serviceAccountsEnabled: true
+            redirectUris:
+              - "*"
   postgres-init:
     enabled: true
     nameOverride: iam-pg-init
@@ -1414,18 +1438,26 @@ keycloak-init:
           name: Agent Portal
           # Used by IAM agent portal API for the agent portal login flow.
           # First URI = IAM API callback, second = agent portal UI.
+          # Third URI = IAM's agent screen. IAM's chart defines this client too;
+          # it is created here only (see openg2p-iam-service.keycloak-init), so
+          # IAM's settings for it are merged in: that URI, webOrigins and
+          # AGENCY_ADMIN.
           redirectUris:
             - 'https://{{ tpl .Values.global.agentPortalApiHostname $ }}/*'
             - 'https://{{ tpl .Values.global.agentPortalHostname $ }}/*'
+            - 'https://{{ tpl .Values.global.iamAgentUiHostname $ }}/*'
+          webOrigins: ["+"]
           # The agent's capabilities. Defined on the client the agent's token is
           # minted for, so resource_access carries them.
           #
           # Issuing and verifying are separate: checking a card someone presents
           # and creating a new one are different acts with different risk, and a
           # deployment may want staff who can do one and not the other.
+          # AGENCY_ADMIN is IAM's: an agency's administrator.
           clientRoles:
             - "register:issue_credential"
             - "register:verify_credential"
+            - "AGENCY_ADMIN"
     staff:
       clients:
         - clientId: openg2p-superset

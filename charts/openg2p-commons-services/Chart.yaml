@@ -70,7 +70,7 @@ dependencies:
   repository: https://openg2p.github.io/openg2p-helm
   condition: openg2p-consent-manager.enabled
 - name: keycloak-init
-  version: 0.0.0-develop.61
+  version: 0.0.0-develop.62
   repository: https://openg2p.github.io/openg2p-helm
   condition: keycloak-init.enabled
 icon: https://openg2p.github.io/openg2p-helm/openg2p-logo.png
