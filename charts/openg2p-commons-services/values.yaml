@@ -52,6 +52,8 @@ global:
   # Agent portal (IAM). Agents are a separate audience from staff — their own
   # realm, their own host.
   agentPortalApiHostname: 'agent-{{ tpl .Values.global.iamHostname $ }}'
+  # IAM's agent screen (IAM 1.5). Also the agent realm's redirect URI.
+  iamAgentUiHostname: 'iam-agent.{{ tpl .Values.global.baseDomain $ }}'
   # The agent portal UI's PUBLIC host. commons-services does NOT serve it -- the
   # registry chart does -- but commons-services owns the Keycloak client and the
   # IAM login provider that must agree with it, so it has to be told the value.
@@ -957,6 +959,12 @@ openg2p-iam-service:
   # hostnames, DB names, and resources so this install stays in sync with
   # Keycloak redirect URIs and the shared Postgres.
   iamStaffPortalApi:
+    # IAM 1.5 renamed its services (iam-staff-api, iam-agent-api). Every registry,
+    # staff UI and Commons service calls them by the earlier names, so those are
+    # kept here, with the IAM chart's own URLs that name the services.
+    nameOverride: iam-staff-portal-api
+    envVars:
+      IAM_STAFF_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-staff-portal-api'
     # Override the subchart default ('staff-{{ iamHostname }}') with our global
     # so the deployment hostname AND the Keycloak redirect URI stay in sync.
     hostname: '{{ tpl .Values.global.staffPortalApiHostname $ }}'
@@ -980,12 +988,18 @@ openg2p-iam-service:
   iamStaffUi:
     hostname: '{{ tpl .Values.global.iamHostname $ }}'
   iamAgentPortalApi:
+    nameOverride: iam-agent-portal-api
+    envVars:
+      IAM_AGENT_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-agent-portal-api'
+      IAM_AGENT_AGENT_API_URL: 'http://{{ .Release.Name }}-iam-agent-portal-api'
     hostname: '{{ tpl .Values.global.agentPortalApiHostname $ }}'
     # Same profile as the staff API — a Python FastAPI app doing OIDC login.
     resources:
       requests:
         cpu: 50m
         memory: 256Mi
+  iamPartnerApi:
+    hostname: 'iam-partner-api.{{ tpl .Values.global.baseDomain $ }}'
   global:
     # Plain DB names (no release-name prefix). Only one instance per env.
     iamDB: iam
