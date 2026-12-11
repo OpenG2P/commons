@@ -131,6 +131,30 @@ questions:
   group: Master Data
   show_if: masterData.enabled=true&&masterData.masterDataAPI.catalogue.public.enabled=true
 
+# No defaults on the two image fields: left untouched, the Master Data chart's own
+# console image and tag apply. Do not clear a field once typed in: an empty
+# value replaces the chart's.
+- variable: masterData.masterDataUi.image.repository
+  description: >-
+    Image of the Master Data console. Leave empty for the standard console
+    (openg2p/master-data-ui), or give a customised one built from a
+    catalogue-customisations repository (see UI Customisations in the Master
+    Data Service docs). Set the tag below with it.
+  type: string
+  label: Master Data Console Image
+  group: Master Data
+  show_if: masterData.enabled=true
+
+- variable: masterData.masterDataUi.image.tag
+  description: >-
+    Tag of a customised Master Data console image, built from the same catalogue
+    version as the Master Data API this chart installs. Leave empty for the
+    standard console.
+  type: string
+  label: Master Data Console Image Tag
+  group: Master Data
+  show_if: masterData.enabled=true
+
 # The country pack. This is the ONE place an environment declares which country
 # it serves — registries read the geography, datasets and sample people from
 # Master Data and name no country of their own. Its own group, so it is not lost
