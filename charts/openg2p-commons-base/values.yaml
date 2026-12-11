@@ -225,6 +225,26 @@ redis:
     persistence:
       enabled: false
 
+# Beneficiary profile cache. No auth, same image as the other commons Redis.
+redis-bene-profile:
+  enabled: true
+  nameOverride: "redis-bene-profile"
+  architecture: standalone
+  image:
+    registry: docker.io
+    repository: openg2p/redis
+    tag: 7.2.5-debian-12-r4
+  auth:
+    enabled: false
+  master:
+    resourcesPreset: none
+    resources:
+      requests:
+        cpu: 50m
+        memory: 32Mi
+    persistence:
+      enabled: false
+
 # Redis with authentication enabled required by services like eSignet
 redis-auth:
   enabled: true

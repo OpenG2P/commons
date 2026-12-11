@@ -31,6 +31,11 @@ dependencies:
     version: 19.6.4
     repository: https://openg2p.github.io/openg2p-helm
     alias: redis-auth
+  - name: redis
+    version: 19.6.4
+    repository: https://openg2p.github.io/openg2p-helm
+    alias: redis-bene-profile
+    condition: redis-bene-profile.enabled
   - name: novu
     version: 3.19.0
     repository: https://openg2p.github.io/openg2p-helm
