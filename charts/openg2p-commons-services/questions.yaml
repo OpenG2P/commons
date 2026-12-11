@@ -419,6 +419,40 @@ questions:
   group: Consent Manager
   show_if: openg2p-consent-manager.enabled=true&&openg2p-consent-manager.partnerPortal.enabled=true
 
+# Partner API pods: it answers every consent check, so it carries the load.
+- variable: openg2p-consent-manager.partnerApi.replicaCount
+  description: >-
+    Pods of the Consent Manager's partner API, which answers every consent
+    check from the registries and the Composite. Each pod has 1 CPU. Add pods
+    for more load: 2 for production.
+  type: int
+  default: 1
+  min: 1
+  label: Partner API Replicas
+  group: Consent Manager
+  show_if: openg2p-consent-manager.enabled=true
+
+- variable: openg2p-consent-manager.partnerApi.autoscaling.enabled
+  description: >-
+    Add partner API pods when their CPU is busy, from Partner API Replicas up
+    to Partner API Max Replicas, and remove them when it is quiet. Needs
+    metrics-server in the cluster.
+  type: boolean
+  default: false
+  label: Autoscale Partner API?
+  group: Consent Manager
+  show_if: openg2p-consent-manager.enabled=true
+
+- variable: openg2p-consent-manager.partnerApi.autoscaling.maxReplicas
+  description: >-
+    The most partner API pods autoscaling may run.
+  type: int
+  default: 4
+  min: 1
+  label: Partner API Max Replicas
+  group: Consent Manager
+  show_if: openg2p-consent-manager.enabled=true&&openg2p-consent-manager.partnerApi.autoscaling.enabled=true
+
 - variable: esignet.enabled
   description: >-
     Install eSignet, the national-ID login service.
