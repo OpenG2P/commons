@@ -768,7 +768,7 @@ esignet:
 mock-identity-system:
   identitySeed:
     masterData:
-      # Pinned here because mock-identity-system 0.0.0-develop.9 (commit ac821ec,
+      # Pinned here because mock-identity-system 1.0.0 (commit ac821ec,
       # "match renamed secrets") changed its default to a Secret named
       # 'master-data-db-user' with key 'master-data-db-user-password' -- neither
       # exists. The real Secret is masterData.global.masterDataDBSecret above.
