@@ -1434,7 +1434,7 @@ keycloak-init:
         loginTheme: agent-portal
         adminTheme: agent-portal
       clients:
-        - clientId: agent-portal
+        - clientId: openg2p-iam-agent
           name: Agent Portal
           # Used by IAM agent portal API for the agent portal login flow.
           # First URI = IAM API callback, second = agent portal UI.
@@ -1455,8 +1455,8 @@ keycloak-init:
           # deployment may want staff who can do one and not the other.
           # AGENCY_ADMIN is IAM's: an agency's administrator.
           clientRoles:
-            - "register:issue_credential"
-            - "register:verify_credential"
+            - "Credential Issuer"
+            - "Credential Verifier"
             - "AGENCY_ADMIN"
     staff:
       clients:
@@ -1469,7 +1469,7 @@ keycloak-init:
           name: ODK
           redirectUris:
             - 'https://{{ tpl .Values.global.odkHostname $ }}/*'
-        - clientId: staff-portal
+        - clientId: openg2p-iam-staff
           name: Staff Portal
           # Used by IAM staff portal API for the staff portal login flow.
           # First URI = IAM API callback, second = staff portal UI.
