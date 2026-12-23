@@ -35,7 +35,7 @@
 # Those belong to commons-base; run uninstall-base.sh to remove them (deleting the
 # PostgreSQL PVC there drops every database at once).
 #
-# Also NOT removed: Keycloak *clients* created by keycloak-init (awe-admin-portal,
+# Also NOT removed: Keycloak *clients* created by keycloak-init (awe-staff,
 # awe-admin-resolver, superset, odk, staff-portal, pm-*). They are created via the
 # Keycloak admin API, not as K8s resources, so no `kubectl`/`helm` step removes them.
 # They are idempotent on reinstall; delete manually in Keycloak if you need them gone.
