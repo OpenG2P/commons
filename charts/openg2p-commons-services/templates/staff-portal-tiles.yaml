@@ -15,7 +15,7 @@
 {{- if (index .Values "openg2p-iam-service").enabled }}
 {{- $notInstalled := list }}
 {{- if not .Values.superset.enabled }}
-{{- $notInstalled = append $notInstalled "openg2p-superset" }}
+{{- $notInstalled = append $notInstalled "superset-staff" }}
 {{- end }}
 apiVersion: v1
 kind: ConfigMap

@@ -129,7 +129,7 @@ masterData:
   keycloak-init:
     # Distinct name: without it this subchart's kc-init ConfigMap resolves to the
     # same name as the parent's own keycloak-init, the parent's wins, and the
-    # master-data client is silently never created (iam-register then hangs on
+    # master-data-staff client is silently never created (iam-register then hangs on
     # invalid_client). Matches awe-kc-init / pm-kc-init / cm-kc-init.
     nameOverride: md-kc-init
   enabled: true
@@ -216,7 +216,7 @@ masterData:
     catalogue:
       # Catalogue changes are approved in AWE (the shared AWE installed here):
       # a submitted draft opens an approval request, AWE's policy picks the
-      # approvers (Keycloak client role MASTER_DATA_APPROVER on the master-data
+      # approvers (Keycloak client role MASTER_DATA_APPROVER on the master-data-staff
       # client; nobody approves their own draft) and calls Master Data back to
       # publish. The two policies are seeded into AWE by the geo-seed Job and can
       # be edited in AWE's admin portal. "permission" instead approves inside
@@ -1135,7 +1135,7 @@ openg2p-staff-portal-ui:
 # Approval Workflow Engine (AWE) — a single shared instance for the whole
 # environment. Self-contained: its bundled postgres-init (awe-pg-init) creates
 # the `awe` database/user (per the global.aweDB* contract), and its keycloak-init
-# (awe-kc-init) provisions the awe-admin-portal / awe-admin-resolver clients in
+# (awe-kc-init) provisions the awe-staff / awe-admin-resolver clients in
 # the shared `staff` realm and grants the `admin` user AWE_ADMIN.
 # Registries (NSR, Farmer Registry) no longer install their own AWE — they point
 # global.aweBaseUrl at https://<global.aweHostname> and register their per-registry
@@ -1434,7 +1434,7 @@ keycloak-init:
         loginTheme: agent-portal
         adminTheme: agent-portal
       clients:
-        - clientId: agent-portal
+        - clientId: openg2p-iam-agent
           name: Agent Portal
           # Used by IAM agent portal API for the agent portal login flow.
           # First URI = IAM API callback, second = agent portal UI.
@@ -1455,8 +1455,8 @@ keycloak-init:
           # deployment may want staff who can do one and not the other.
           # AGENCY_ADMIN is IAM's: an agency's administrator.
           clientRoles:
-            - "register:issue_credential"
-            - "register:verify_credential"
+            - "Credential Issuer"
+            - "Credential Verifier"
             - "AGENCY_ADMIN"
     staff:
       clients:
@@ -1469,7 +1469,7 @@ keycloak-init:
           name: ODK
           redirectUris:
             - 'https://{{ tpl .Values.global.odkHostname $ }}/*'
-        - clientId: staff-portal
+        - clientId: openg2p-iam-staff
           name: Staff Portal
           # Used by IAM staff portal API for the staff portal login flow.
           # First URI = IAM API callback, second = staff portal UI.
